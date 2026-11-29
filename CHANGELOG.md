@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Failures to load the list appear in the status bar instead of replacing the issue pane
 - `?` opens help over the picker and dialogs rather than being swallowed by them
 
+### Fixed
+- Description text in the inspector lines up with the `Description` title instead of starting at the pane edge
+
 ### Removed
 - The `jql` config key and its `JIRA_JQL` override, replaced by a `queries` list; an existing `jql` key is ignored and dropped the next time the file is written
 
