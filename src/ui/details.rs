@@ -6,7 +6,7 @@ use ratatui::{
     layout::{Constraint, Layout, Rect},
     style::{Modifier, Style},
     text::{Line, Span},
-    widgets::{Block, Borders, List, ListItem, Paragraph, Wrap},
+    widgets::{Block, Borders, List, ListItem, Padding, Paragraph, Wrap},
 };
 
 use crate::{
@@ -16,6 +16,8 @@ use crate::{
     theme::THEME,
     ui::helpers::{self, due_style, status_span},
 };
+
+const TITLE_INDENT: usize = 1;
 
 fn field_rows() -> Vec<FieldId> {
     FieldId::ALL
@@ -276,7 +278,8 @@ fn render_description(
     let block = Block::new()
         .borders(Borders::TOP)
         .border_style(style)
-        .title(Span::styled(" Description ", style));
+        .title(Span::styled(" Description ", style))
+        .padding(Padding::left(TITLE_INDENT as u16));
 
     let body = match editing {
         Some(edit) => Paragraph::new(edit_lines(
