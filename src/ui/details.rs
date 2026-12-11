@@ -38,7 +38,7 @@ fn value_indent() -> usize {
     label_width() + 3
 }
 
-pub(super) fn render_details(frame: &mut Frame, area: Rect, now: DateTime<Utc>, app: &App) {
+pub(super) fn render_details(frame: &mut Frame, area: Rect, now: DateTime<Utc>, app: &App) -> u16 {
     let inspecting = app.view == View::Inspector;
     let creating = app.draft.is_some();
     let issue = app.current_issue();
@@ -64,7 +64,7 @@ pub(super) fn render_details(frame: &mut Frame, area: Rect, now: DateTime<Utc>, 
 
     let Some(issue) = issue else {
         frame.render_widget(Paragraph::new("Select an item"), inner);
-        return;
+        return 0;
     };
 
     let extra_rows = editing
@@ -86,7 +86,7 @@ pub(super) fn render_details(frame: &mut Frame, area: Rect, now: DateTime<Utc>, 
         app.details_scroll,
         cursor,
         editing,
-    );
+    )
 }
 
 fn render_fields(
@@ -145,6 +145,25 @@ fn render_fields(
         .collect();
 
     frame.render_widget(List::new(items), area);
+}
+
+fn render_scrolled(
+    frame: &mut Frame,
+    area: Rect,
+    block: Block,
+    body: Paragraph,
+    scroll: u16,
+) -> u16 {
+    let inner = block.inner(area);
+    frame.render_widget(block, area);
+
+    let max = body
+        .line_count(inner.width)
+        .saturating_sub(inner.height as usize);
+    let scroll = scroll.min(u16::try_from(max).unwrap_or(u16::MAX));
+
+    frame.render_widget(body.scroll((scroll, 0)), inner);
+    scroll
 }
 
 fn edit_width(area_width: u16) -> usize {
@@ -270,7 +289,7 @@ fn render_description(
     scroll: u16,
     cursor: Option<FieldId>,
     editing: Option<&EditState>,
-) {
+) -> u16 {
     let editing = editing.filter(|edit| edit.field == FieldId::Description);
     let active = editing.is_some() || cursor == Some(FieldId::Description);
 
@@ -288,22 +307,17 @@ fn render_description(
             &edit.input,
             (area.width as usize).saturating_sub(1).max(8),
         ))
-        .style(style)
-        .block(block)
-        .scroll((scroll, 0)),
+        .style(style),
         None => {
             let lines: Vec<Line> = if issue.description.is_empty() {
                 vec![Line::from("No description").style(Style::new().fg(THEME.text_muted))]
             } else {
                 issue.description.lines().map(Line::from).collect()
             };
-            Paragraph::new(lines)
-                .wrap(Wrap { trim: false })
-                .block(block)
-                .scroll((scroll, 0))
+            Paragraph::new(lines).wrap(Wrap { trim: false })
         }
     };
-    frame.render_widget(body, area);
+    render_scrolled(frame, area, block, body, scroll)
 }
 
 #[cfg(test)]

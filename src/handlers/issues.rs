@@ -18,6 +18,7 @@ pub(super) fn handle_key(
     client: &JiraClient,
     pending: Option<char>,
 ) {
+    let before = app.issues.state.selected();
     match key.code {
         KeyCode::Char('j') | KeyCode::Down => {
             app.issues.next();
@@ -60,6 +61,9 @@ pub(super) fn handle_key(
             }
         }
         _ => {}
+    }
+    if app.issues.state.selected() != before {
+        app.details_scroll = 0;
     }
 }
 

@@ -1304,6 +1304,10 @@ impl App {
             self.notice = None;
         }
     }
+
+    pub fn scroll_details(&mut self, by: i16) {
+        self.details_scroll = self.details_scroll.saturating_add_signed(by);
+    }
 }
 
 #[cfg(test)]

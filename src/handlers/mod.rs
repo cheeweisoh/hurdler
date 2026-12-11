@@ -275,4 +275,15 @@ mod tests {
         assert!(!app.should_quit, "q must not quit mid-filter");
         assert_eq!(app.picker.expect("the picker is open").query, "q");
     }
+
+    #[tokio::test]
+    async fn h_and_l_sccroll_through_details() {
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let (mut app, client) = app_and_client();
+        app.open_inspector();
+        for (c, expected) in [('h', 0), ('l', 1), ('h', 0)] {
+            handle_key(&mut app, KeyEvent::from(KeyCode::Char(c)), &tx, &client);
+            assert_eq!(app.details_scroll, expected);
+        }
+    }
 }

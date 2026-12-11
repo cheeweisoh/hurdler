@@ -39,9 +39,11 @@ pub fn render(frame: &mut Frame, app: &mut App) {
                     Layout::horizontal([Constraint::Fill(1), Constraint::Percentage(40)])
                         .areas(main_area);
                 render_content(frame, content_area, app);
-                details::render_details(frame, details_area, now, app);
+                app.details_scroll = details::render_details(frame, details_area, now, app);
             }
-            View::Inspector => details::render_details(frame, main_area, now, app),
+            View::Inspector => {
+                app.details_scroll = details::render_details(frame, main_area, now, app);
+            }
         },
     }
 

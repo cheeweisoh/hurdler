@@ -28,6 +28,8 @@ pub(super) fn handle_key(
             create(app, tx, client)
         }
         KeyCode::Esc => app.close_inspector(),
+        KeyCode::Char('l') | KeyCode::Right => app.scroll_details(1),
+        KeyCode::Char('h') | KeyCode::Left => app.scroll_details(-1),
         KeyCode::Char('j') | KeyCode::Down => app.select_next_field(),
         KeyCode::Char('k') | KeyCode::Up => app.select_prev_field(),
         KeyCode::Char('o') => super::open_selected_in_browser(app, client),
