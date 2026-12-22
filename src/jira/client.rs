@@ -7,9 +7,9 @@ use crate::{
     config::Config,
     domain::issue::{Choice, FieldChange, Issue, User},
     jira::types::{
-        EditMeta, ErrorBody, IssueTypesResponse, LabelPage, RawCreated, RawIssue, RawTransition,
-        RawUser, RawVersion, SearchPage, SearchResponse, TransitionsResponse, create_payload,
-        update_payload,
+        CommentPage, CommentsResponse, EditMeta, ErrorBody, IssueTypesResponse, LabelPage,
+        RawCreated, RawIssue, RawTransition, RawUser, RawVersion, SearchPage, SearchResponse,
+        TransitionsResponse, create_payload, update_payload,
     },
 };
 
@@ -219,6 +219,20 @@ impl JiraClient {
             ],
         )
         .await
+    }
+
+    pub async fn list_comments(&self, issue_key: &str) -> Result<CommentPage> {
+        let raw: CommentsResponse = self
+            .fetch(
+                self.request(
+                    Method::GET,
+                    &format!("/rest/api/3/issue/{issue_key}/comment"),
+                )
+                .query(&[("orderBy", "-created"), ("maxResults", "100")]),
+            )
+            .await?;
+
+        Ok(CommentPage::from(raw))
     }
 
     async fn edit_meta(&self, issue_key: &str) -> Result<EditMeta> {

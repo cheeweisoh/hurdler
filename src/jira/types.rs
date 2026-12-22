@@ -3,7 +3,7 @@ use serde::{Deserialize, Deserializer, de::IgnoredAny};
 use serde_json::{Value, json};
 
 use super::adf::{self, AdfNode};
-use crate::domain::issue::{Choice, FieldId, FieldValue, Issue, User};
+use crate::domain::issue::{Choice, Comment, FieldId, FieldValue, Issue, User};
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -288,6 +288,51 @@ pub fn update_payload(field: FieldId, value: &FieldValue) -> Option<Value> {
             Some(json!({"fields": {"description": description}}))
         }
         _ => None,
+    }
+}
+
+#[derive(Debug, PartialEq)]
+pub struct CommentPage {
+    pub comments: Vec<Comment>,
+    pub total: usize,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CommentsResponse {
+    pub comments: Vec<RawComment>,
+    pub total: usize,
+}
+
+impl From<CommentsResponse> for CommentPage {
+    fn from(raw: CommentsResponse) -> Self {
+        CommentPage {
+            comments: raw.comments.into_iter().map(Comment::from).collect(),
+            total: raw.total,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RawComment {
+    pub author: Option<RawUser>,
+    pub body: Option<AdfNode>,
+    #[serde(deserialize_with = "jira_datetime")]
+    pub created: DateTime<Utc>,
+}
+
+impl From<RawComment> for Comment {
+    fn from(raw: RawComment) -> Self {
+        Comment {
+            author: raw
+                .author
+                .map(|user| user.display_name)
+                .unwrap_or_else(|| "Unknown".into()),
+            body: raw
+                .body
+                .map(|doc| adf::to_markdown(&doc))
+                .unwrap_or_default(),
+            created: raw.created,
+        }
     }
 }
 
@@ -612,5 +657,25 @@ mod tests {
             "sub-tasks need a parent at creation, so they are dropped"
         );
         assert_eq!(kept[0].id, "10001");
+    }
+
+    #[test]
+    fn comments_tolerate_a_missing_author_and_body() {
+        let payload = r#"{"total": 2, "comments": [
+            {"author": {"accountId": "maple-1", "displayName": "Maple"},
+             "body": {"type": "doc", "content": [
+                {"type": "paragraph", "content": [{"type": "text", "text": "maple reply"}]}
+             ]},
+             "created": "2024-01-02T09:00:00.000+0000"},
+            {"created": "2024-01-01T09:00:00.000+0000"}
+        ]}"#;
+
+        let raw: CommentsResponse = serde_json::from_str(payload).expect("comments parse");
+        let page = CommentPage::from(raw);
+
+        assert_eq!(page.comments[0].author, "Maple");
+        assert_eq!(page.comments[0].body, "maple reply");
+        assert_eq!(page.comments[1].author, "Unknown");
+        assert_eq!(page.comments[1].body, "");
     }
 }

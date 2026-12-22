@@ -165,6 +165,13 @@ pub enum DueState {
     OnTrack,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct Comment {
+    pub author: String,
+    pub body: String,
+    pub created: DateTime<Utc>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Issue {
     pub key: String,
@@ -339,7 +346,7 @@ fn format_timestamp(dt: DateTime<Utc>, now: DateTime<Utc>) -> String {
     format!("{local}  ({})", relative_time(dt, now))
 }
 
-fn relative_time(dt: DateTime<Utc>, now: DateTime<Utc>) -> String {
+pub(crate) fn relative_time(dt: DateTime<Utc>, now: DateTime<Utc>) -> String {
     let delta = now.signed_duration_since(dt);
     let minutes = delta.num_minutes();
     if minutes < 1 {
